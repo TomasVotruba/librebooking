@@ -5,6 +5,8 @@ require_once(ROOT_DIR . 'Presenters/Reservation/ReservationUpdatePresenter.php')
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationDeletePresenter.php');
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationCheckinPresenter.php');
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationWaitlistPresenter.php');
+require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
+require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 
 interface IReservationPresenterFactory
 {
@@ -66,7 +68,15 @@ class ReservationPresenterFactory implements IReservationPresenterFactory
             session: $userSession
         );
 
-        return new ReservationSavePresenter($savePage, $handler, $resourceRepository, $scheduleRepository, $userSession);
+        return new ReservationSavePresenter(
+            page: $savePage,
+            handler: $handler,
+            resourceRepository: $resourceRepository,
+            scheduleRepository: $scheduleRepository,
+            userSession: $userSession,
+            attributeService: new AttributeService(new AttributeRepository()),
+            attributeAccess: new ReservationAttributeAccess(userRepository: new UserRepository()),
+        );
     }
 
     public function Update(IReservationUpdatePage $updatePage, UserSession $userSession)
@@ -82,7 +92,16 @@ class ReservationPresenterFactory implements IReservationPresenterFactory
             session: $userSession
         );
 
-        return new ReservationUpdatePresenter($updatePage, $persistenceService, $handler, $resourceRepository, $scheduleRepository, $userSession);
+        return new ReservationUpdatePresenter(
+            page: $updatePage,
+            persistenceService: $persistenceService,
+            handler: $handler,
+            resourceRepository: $resourceRepository,
+            scheduleRepository: $scheduleRepository,
+            userSession: $userSession,
+            attributeService: new AttributeService(new AttributeRepository()),
+            attributeAccess: new ReservationAttributeAccess(userRepository: new UserRepository()),
+        );
     }
 
     public function Delete(IReservationDeletePage $deletePage, UserSession $userSession)

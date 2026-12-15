@@ -80,7 +80,8 @@ class ResourceDisplayPresenter extends ActionPresenter
         IGuestUserService $guestUserService,
         IAttributeService $attributeService,
         IReservationRepository $reservationRepository,
-        ITermsOfServiceRepository $termsOfServiceRepository
+        ITermsOfServiceRepository $termsOfServiceRepository,
+        private readonly ReservationAttributeAccess $attributeAccess,
     ) {
         parent::__construct($page);
         $this->page = $page;
@@ -293,10 +294,13 @@ class ResourceDisplayPresenter extends ActionPresenter
 
         $series->AcceptTerms($this->page->GetTermsOfServiceAcknowledgement());
 
-        $attributes = $this->page->GetAttributes();
-        foreach ($attributes as $attribute) {
-            $series->AddAttributeValue(new AttributeValue($attribute->Id, $attribute->Value));
-        }
+        $series->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: $this->attributeAccess->Subject(series: $series),
+            access: $this->attributeAccess->Access(series: $series),
+            stored: $series->AttributeValues(),
+            submitted: $this->page->GetAttributeValues(),
+        ));
 
         $success = $this->GetHandler($userSession)->Handle($series, $resultCollector);
         $this->page->SetReservationSaveResults($success, $resultCollector);

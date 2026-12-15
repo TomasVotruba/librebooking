@@ -46,7 +46,9 @@ class ReservationSavePresenter implements IReservationSavePresenter
         IReservationHandler $handler,
         IResourceRepository $resourceRepository,
         IScheduleRepository $scheduleRepository,
-        UserSession $userSession
+        UserSession $userSession,
+        private readonly IAttributeService $attributeService,
+        private readonly ReservationAttributeAccess $attributeAccess,
     ) {
         $this->page = $page;
         $this->handler = $handler;
@@ -80,10 +82,13 @@ class ReservationSavePresenter implements IReservationSavePresenter
             $reservationSeries->AddAccessory(new ReservationAccessory($accessory->Id, $accessory->Quantity, $accessory->Name));
         }
 
-        $attributes = $this->page->GetAttributes();
-        foreach ($attributes as $attribute) {
-            $reservationSeries->AddAttributeValue(new AttributeValue($attribute->Id, $attribute->Value));
-        }
+        $reservationSeries->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: $this->attributeAccess->Subject(series: $reservationSeries),
+            access: $this->attributeAccess->Access(series: $reservationSeries),
+            stored: $reservationSeries->AttributeValues(),
+            submitted: $this->page->GetAttributeValues(),
+        ));
 
         $participantIds = $this->page->GetParticipants();
         $reservationSeries->ChangeParticipants($participantIds);

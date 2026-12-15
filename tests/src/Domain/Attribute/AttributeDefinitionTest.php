@@ -6,6 +6,7 @@ namespace LibreBooking\Tests\Domain\Attribute;
 
 use CustomAttributeCategory;
 use CustomAttributeTypes;
+use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeType;
@@ -30,7 +31,7 @@ class AttributeDefinitionTest extends TestBase
         $this->assertSame(CustomAttributeCategory::RESOURCE_TYPE, AttributeCategory::ResourceType->value);
     }
 
-    public function testDefaultsDescribeAnOptionalAttributeWithoutConstraints(): void
+    public function testDefaults(): void
     {
         $definition = new AttributeDefinition(
             id: null,
@@ -45,5 +46,7 @@ class AttributeDefinitionTest extends TestBase
         $this->assertSame([], $definition->options);
         $this->assertSame(0, $definition->sortOrder);
         $this->assertNull($definition->description);
+        $this->assertTrue($definition->scope->isEmpty());
+        $this->assertEquals(new AttributeAccess(), $definition->access);
     }
 }

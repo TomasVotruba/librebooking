@@ -211,18 +211,7 @@ class CustomAttribute
      */
     public function ChangeScope(AttributeScope $scope): void
     {
-        $allowed = $this->definition->category->scopeDimensions();
-        foreach ($scope->cases as $case) {
-            foreach ($case->conditions as $condition) {
-                if (!in_array(needle: $condition->dimension, haystack: $allowed, strict: true)) {
-                    throw new InvalidArgumentException(message: sprintf(
-                        'A %s attribute cannot be limited by %s',
-                        $this->definition->category->name,
-                        $condition->dimension->value
-                    ));
-                }
-            }
-        }
+        $scope->checkFor(category: $this->definition->category);
         $this->Redefine(scope: $scope);
     }
 
@@ -456,21 +445,22 @@ class CustomAttribute
     }
 
     /**
-     * Private means only the owner and admins see the value. Admin only wins.
-     * Only reservation attributes can be private.
+     * Private means only the owner and admins see the value: it sets the view
+     * level to owner, not private sets it to everyone. The edit level stays;
+     * it is never below owner. Admin only wins. Only reservation attributes
+     * can be private.
      *
      * @param int|bool $isPrivate
      */
     public function WithIsPrivate($isPrivate)
     {
-        $viewLevel = $this->definition->access->viewLevel;
-        if ($this->definition->category !== AttributeCategory::Reservation || $viewLevel === AttributeAccessLevel::Admin) {
+        $access = $this->definition->access;
+        if ($this->definition->category !== AttributeCategory::Reservation || $access->viewLevel === AttributeAccessLevel::Admin) {
             return;
         }
-        if (BooleanConverter::ConvertValue($isPrivate)) {
-            $this->Redefine(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
-        } elseif ($viewLevel === AttributeAccessLevel::Owner) {
-            $this->Redefine(access: new AttributeAccess());
+        $viewLevel = BooleanConverter::ConvertValue($isPrivate) ? AttributeAccessLevel::Owner : AttributeAccessLevel::Everyone;
+        if ($viewLevel !== $access->viewLevel) {
+            $this->Redefine(access: new AttributeAccess(viewLevel: $viewLevel, editLevel: $access->editLevel));
         }
     }
 
@@ -500,7 +490,7 @@ class CustomAttribute
      *
      * @param bool|int|string|null $adminOnly
      */
-    protected function SetAdminOnly($adminOnly): void
+    public function SetAdminOnly($adminOnly): void
     {
         if ((bool)(int)$adminOnly) {
             $this->Redefine(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin));

@@ -354,7 +354,7 @@ class ManageReservationsPresenter extends ActionPresenter
             $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
             $importAttributes = [];
             foreach ($attributes as $attribute) {
-                if (!$attribute->HasSecondaryEntities()) {
+                if (!$attribute->LimitedToEntities()) {
                     $importAttributes[] = $attribute;
                 }
             }
@@ -451,7 +451,7 @@ class ManageReservationsPresenter extends ActionPresenter
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
         foreach ($attributes as $attribute) {
-            if (!$attribute->HasSecondaryEntities()) {
+            if (!$attribute->LimitedToEntities()) {
                 $attributesIndexed[strtolower($attribute->Label())] = $attribute;
             }
         }
@@ -476,6 +476,7 @@ class ManageReservationsPresenter extends ActionPresenter
             return;
         }
 
+        $attributeAccess = new ReservationAttributeAccess(userRepository: $this->userRepository);
         for ($i = 0; $i < count($rows); $i++) {
             $row = $rows[$i];
             try {
@@ -512,7 +513,7 @@ class ManageReservationsPresenter extends ActionPresenter
                     }
                     $reservation->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
                         category: CustomAttributeCategory::RESERVATION,
-                        subject: (new ReservationAttributeAccess(userRepository: $this->userRepository))->Subject(series: $reservation),
+                        subject: $attributeAccess->Subject(series: $reservation),
                         access: new AccessContext(isOwner: false, isAdmin: true),
                         stored: $reservation->AttributeValues(),
                         submitted: SubmittedAttributeValues::fromArray(values: $submitted),

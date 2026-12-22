@@ -11,14 +11,30 @@ use LibreBooking\Domain\Attribute\AttributeSubject;
  */
 class ReservationAttributeAccess
 {
+    /**
+     * @var array<int, list<int>> by owner id
+     */
+    private array $groupIds = [];
+
     public function __construct(private readonly IUserRepository $userRepository)
     {
     }
 
     /**
-     * The owner and every booked resource, with their types and schedules.
+     * The owner with their groups and every booked resource, with their types and schedules.
      */
     public function Subject(ReservationSeries $series): AttributeSubject
+    {
+        $ownerId = (int) $series->UserId();
+        $this->groupIds[$ownerId] ??= UserGroup::Ids(groups: $this->userRepository->LoadGroups($ownerId));
+
+        return self::SeriesSubject(series: $series, ownerGroupIds: $this->groupIds[$ownerId]);
+    }
+
+    /**
+     * @param int[] $ownerGroupIds
+     */
+    public static function SeriesSubject(ReservationSeries $series, array $ownerGroupIds): AttributeSubject
     {
         $resources = $series->AllResources();
 
@@ -30,6 +46,7 @@ class ReservationAttributeAccess
                 array: array_filter(array: $resources, callback: static fn (BookableResource $resource): bool => !empty($resource->GetResourceTypeId())),
             )),
             scheduleIds: array_map(callback: static fn (BookableResource $resource): int => (int) $resource->GetScheduleId(), array: $resources),
+            ownerGroupIds: $ownerGroupIds,
         );
     }
 

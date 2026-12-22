@@ -1073,6 +1073,15 @@ class UserGroup
     }
 
     /**
+     * @param UserGroup[] $groups
+     * @return list<int>
+     */
+    public static function Ids(array $groups): array
+    {
+        return array_values(array_map(callback: static fn (UserGroup $group): int => (int) $group->GroupId, array: $groups));
+    }
+
+    /**
      * @param int|null|RoleLevel $roleLevel
      */
     public function AddRole($roleLevel = null)
